@@ -10,6 +10,7 @@ void update(); // Update and draw one frame
 void generate(); // Generate random number and place it on the grid
 void move(int direction); // Move the board in the direction (0 - up, 1 - right, 2 - down, 3 - left)
 Color randColor(int num); // Generate the random color for that number
+int checkEmpty(); // Check whether the board is full or not
 
 // Game variables
 int board[GRID][GRID] = {0};
@@ -73,14 +74,16 @@ void update() {
 }
 
 void generate() {
-    int x = rand() % GRID;
-    int y = rand() % GRID;
-    int val = rand() % 6;
-    if(board[x][y] != 0) {
-        generate();
-        return;
+    if(checkEmpty()) {
+        int x = rand() % GRID;
+        int y = rand() % GRID;
+        int val = rand() % 6;
+        if(board[x][y] != 0) {
+            generate();
+            return;
+        }
+        board[x][y] = (val == 0 ? 8 : (val == 2 || val == 3 ? 4 : 2));
     }
-    board[x][y] = (val == 0 ? 8 : (val == 2 || val == 3 ? 4 : 2));
 }
 
 void move(int direction) {
@@ -96,5 +99,14 @@ void move(int direction) {
 }
 
 Color randColor(int num) {
-    return CLITERAL(Color){ (color * num * 2313) % 255, (color * num * 7021) % 255, (color * num * 2023) % 255, 150 };
+    return CLITERAL(Color){ (color * num * 2313) % 256, (color * num * 7021) % 256, (color * num * 2023) % 256, 128 };
+}
+
+int checkEmpty() {
+    for(int i = 0; i < GRID; i++) {
+        for(int j = 0; j < GRID; j++) {
+            if(board[i][j] == 0) return 1;
+        }
+    }
+    return 0;
 }
