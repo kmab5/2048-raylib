@@ -10,7 +10,8 @@ void update(); // Update and draw one frame
 void generate(); // Generate random number and place it on the grid
 void move(int direction); // Move the board in the direction (0 - up, 1 - right, 2 - down, 3 - left)
 Color randColor(int num); // Generate the random color for that number
-int checkEmpty(); // Check whether the board is full or not
+int checkEmpty(); // Check whether the board is full (0) or not (1) and whether there is 2048 or not (2)
+void initialize(); // Reset all game variables
 
 // Game variables
 int board[GRID][GRID] = {0};
@@ -27,20 +28,24 @@ int main() {
     const int screenWidth = WIDTH + 20;
     const int screenHeight = WIDTH + 70;
 
-    for(int i = 0; i < 10; i++) generate();
+    for(int i = 0; i < 99; i++) generate();
 
     InitWindow(screenWidth, screenHeight, "2048");
     SetTargetFPS(60);
 
     while (!WindowShouldClose()) {
-        if(IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !gameState) {
+        if((IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_SPACE)) && (gameState == 0 || gameState == 3)) {
+            initialize();
             gameState = 1;
-        }
-        if(gameState) {
-            if(IsKeyPressed(KEY_UP)) generate(); // move(0);
+        }else if(gameState == 2){
+            if(IsKeyPressed(KEY_LEFT)) initialize();
+            else if(IsKeyPressed(KEY_RIGHT)) gameState = 1;
+        } else if(gameState == 1) {
+            if(IsKeyPressed(KEY_UP)) move(0);
             else if(IsKeyPressed(KEY_RIGHT)) move(1);
             else if(IsKeyPressed(KEY_DOWN)) move(2);
             else if(IsKeyPressed(KEY_LEFT)) move(3);
+            else if(IsKeyPressed(KEY_SPACE)) generate();
         }
         update();
     }
@@ -69,8 +74,32 @@ void update() {
                 DrawText(TextFormat("%d", board[i][j]), 20 + i * BOX, 63 + j * BOX, (board[i][j] < 100 ? BOX - 10 : BOX / 2), BLACK);
             }
         }
+        if(!gameState) { // Not playing
+            DrawRectangle(20, 100, WIDTH - 36, 40, GRAY);
+            DrawRectangle(22, 102, WIDTH - 40, 36, RAYWHITE);
+            DrawText("Click any arrow keys to start game.", 30, 110, 30, DARKGRAY);
+        } else if(gameState == 2) { // 2048 achieved
+            DrawRectangle(20, 100, WIDTH - 40, 80, GRAY);
+            DrawRectangle(22, 102, WIDTH - 44, 76, RAYWHITE);
+            DrawText("2048! Press Left to start again,\nRight to continue.", 30, 110, 30, DARKGRAY);
+        } else if(gameState == 3) { // Lost
+            DrawRectangle(20, 100, WIDTH - 40, 80, GRAY);
+            DrawRectangle(22, 102, WIDTH - 44, 76, RAYWHITE);
+            DrawText("You Lost! Click any arrow keys to\nstart new game.", 30, 110, 30, DARKGRAY);
+        }
         // DrawFPS(10, 10);
     EndDrawing();
+}
+
+void initialize() {
+    for (int i = 0; i < GRID; i++) {
+        for (int j = 0; j < GRID; j++) {
+            board[i][j] = 0;
+        }
+    }
+    score = 0;
+    gameState = 0;
+    update();
 }
 
 void generate() {
@@ -87,6 +116,7 @@ void generate() {
 }
 
 void move(int direction) {
+    int moved = 0;
     if(direction == 0) { // UP
 
     } else if(direction == 1) { // RIGHT
@@ -96,6 +126,10 @@ void move(int direction) {
     } else if(direction == 3) { // LEFT
 
     }
+    if(checkEmpty()) {
+        if(checkEmpty() == 2) gameState = 2;
+        if(moved) generate();
+    } else gameState = 3;
 }
 
 Color randColor(int num) {
@@ -106,6 +140,7 @@ int checkEmpty() {
     for(int i = 0; i < GRID; i++) {
         for(int j = 0; j < GRID; j++) {
             if(board[i][j] == 0) return 1;
+            if(board[i][j] == 2048) return 2;
         }
     }
     return 0;
