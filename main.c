@@ -30,6 +30,7 @@ int main() {
 
     const int screenWidth = WIDTH + 20;
     const int screenHeight = WIDTH + 70;
+    Image icon = LoadImage("./resources/2048.png");
 
     board[1][1] = 1024;
     board[1][2] = 1024;
@@ -37,6 +38,8 @@ int main() {
 
     InitWindow(screenWidth, screenHeight, "2048");
     SetTargetFPS(60);
+
+    SetWindowIcon(icon);
 
     FILE* gameData; // File pointer to ./data.dat
 
