@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <stdio.h>
 #include <time.h>
 #include "raylib.h"
 #define GRID 10
@@ -17,7 +18,8 @@ void initialize(); // Reset all game variables
 // Game variables
 int board[GRID][GRID] = {0};
 int gameState = 1; // 0 - not playing, 1 - playing, 2 - 2048 achieved, 3 - lost, 4 - 2048+ playing
-int score = 0;
+int score = 0; // Current score
+int highscore = 0; // High score
 
 int color;
 
@@ -29,18 +31,41 @@ int main() {
     const int screenWidth = WIDTH + 20;
     const int screenHeight = WIDTH + 70;
 
-    for(int i = 0; i < 99; i++) generate();
+    board[1][1] = 1024;
+    board[1][2] = 1024;
+    for(int i = 0; i < 50; i++) generate();
 
     InitWindow(screenWidth, screenHeight, "2048");
     SetTargetFPS(60);
 
+    FILE* gameData; // File pointer to ./data.dat
+
+    gameData = fopen("./data.dat", "r");
+
+    if(gameData == NULL) {
+        printf("Error when creating/reading data");
+    }
+
+    fscanf(gameData, "%d", &highscore);
+
+    fclose(gameData);
+
     while (!WindowShouldClose()) {
         if((IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_SPACE)) && (gameState == 0 || gameState == 3)) {
+            if(score > 0 && score > highscore) {
+                gameData = fopen("./data.dat", "w");
+                if(gameData == NULL) {
+                    printf("Error when writing the file");
+                }
+                highscore = score;
+                fprintf(gameData, "%d", highscore);
+                fclose(gameData);
+            }
             initialize();
             gameState = 1;
             generate();
         }else if(gameState == 2){
-            if(IsKeyPressed(KEY_LEFT)) initialize();
+            if(IsKeyPressed(KEY_LEFT)) gameState = 0;
             else if(IsKeyPressed(KEY_RIGHT)) gameState = 4;
         } else if(gameState == 1 || gameState == 4) {
             if(IsKeyPressed(KEY_UP)) {
@@ -69,6 +94,16 @@ int main() {
         update();
     }
 
+    if(score > 0 && score > highscore) {
+        gameData = fopen("./data.dat", "w");
+        if(gameData == NULL) {
+            printf("Error when writing the file");
+        }
+        highscore = score;
+        fprintf(gameData, "%d", highscore);
+        fclose(gameData);
+    }
+
     CloseWindow();
 
     return 0;
@@ -79,7 +114,8 @@ void update() {
     BeginDrawing();
         ClearBackground(RAYWHITE);
         DrawText("2048", 10, 10, 40, DARKGRAY);
-        DrawText(TextFormat("Score: %d", score), WIDTH / 2, 30, 20, DARKGRAY);
+        DrawText(TextFormat("Score: %d", score), WIDTH / 2, 30, 18, DARKGRAY);
+        DrawText(TextFormat("High Score: %d", highscore), WIDTH / 2, 10, 18, DARKGRAY);
         DrawRectangle(8, 58, WIDTH + 4, WIDTH + 4, GRAY);
         DrawRectangle(10, 60, WIDTH, WIDTH, RAYWHITE);
         for(int i = 1; i < GRID; i++) {
@@ -106,7 +142,6 @@ void update() {
             DrawRectangle(22, 152, WIDTH - 44, 76, RAYWHITE);
             DrawText("You Lost! Click any arrow keys to\nstart new game.", 30, 150, 30, DARKGRAY);
         }
-        // DrawFPS(10, 10);
     EndDrawing();
 }
 
